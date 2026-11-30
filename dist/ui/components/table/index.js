@@ -41,6 +41,12 @@ var whiteBackground = {
 var greyBackground = {
   backgroundColor: '#eeeeee'
 };
+var stickyHeaderCellStyle = {
+  position: 'sticky',
+  top: 0,
+  zIndex: 1,
+  backgroundColor: '#ffffff'
+};
 
 /**
  * Receive as props:
@@ -48,6 +54,7 @@ var greyBackground = {
  * headers: Headers to display
  * propCodes: Properties of the data to be displayed (In the desired order)
  * linksMap: Information of the columns that will be displayed as links
+ * stickyHeader (optional): scroll the table vertically inside maxHeight (default 500) and keep the header visible
  */
 var EISTable = /*#__PURE__*/function (_Component) {
   function EISTable(props) {
@@ -94,7 +101,7 @@ var EISTable = /*#__PURE__*/function (_Component) {
         orderBy: property
       });
     };
-    _this.renderContent = function (propCode, content) {
+    _this.renderDefaultContent = function (propCode, content) {
       //Normal content
       if (!_this.props.linksMap.get(propCode)) {
         if (content[propCode] === 'true' || content[propCode] === 'false') {
@@ -129,6 +136,16 @@ var EISTable = /*#__PURE__*/function (_Component) {
           }
         }, content[propCode]);
       }
+    };
+    _this.renderContent = function (propCode, content) {
+      if (_this.props.cellRenderer) {
+        var custom = _this.props.cellRenderer({
+          propCode: propCode,
+          row: content
+        });
+        if (custom !== undefined) return custom; // undefined = use the default rendering
+      }
+      return _this.renderDefaultContent(propCode, content);
     };
     _this.renderSortByValuesMobile = function () {
       // Create list of values
@@ -220,7 +237,9 @@ var EISTable = /*#__PURE__*/function (_Component) {
         propCodes = _this$props.propCodes,
         selectedRowIndexes = _this$props.selectedRowIndexes,
         stylesMap = _this$props.stylesMap,
-        keyMap = _this$props.keyMap;
+        keyMap = _this$props.keyMap,
+        stickyHeader = _this$props.stickyHeader,
+        maxHeight = _this$props.maxHeight;
       var isMobile = windowWidth < maxMobileSize;
       var rowsSelectable = selectedRowIndexes && onRowClick;
       var tableData = this.getSortedData({
@@ -283,7 +302,17 @@ var EISTable = /*#__PURE__*/function (_Component) {
           }));
         }));
       }
-      return /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement(Table, {
+
+      // With stickyHeader the table gets its own scroll area, and the header cells stay pinned to its top
+      var Wrapper = stickyHeader ? 'div' : React.Fragment;
+      var wrapperProps = stickyHeader ? {
+        style: {
+          maxHeight: maxHeight,
+          overflow: 'auto'
+        }
+      } : {};
+      var headerCellStyle = stickyHeader ? stickyHeaderCellStyle : undefined;
+      return /*#__PURE__*/React.createElement(Wrapper, wrapperProps, /*#__PURE__*/React.createElement(Table, {
         className: "responsiveTable",
         style: {
           overflow: 'visible'
@@ -293,7 +322,8 @@ var EISTable = /*#__PURE__*/function (_Component) {
       }, headers.map(function (header, index) {
         return /*#__PURE__*/React.createElement(TableCell, {
           key: header,
-          sortDirection: orderBy === index ? order : false
+          sortDirection: orderBy === index ? order : false,
+          style: headerCellStyle
         }, /*#__PURE__*/React.createElement(Tooltip, {
           title: "Sort",
           placement: 'bottom-end',
@@ -357,12 +387,17 @@ EISTable.propTypes = {
   stylesMap: PropTypes.object,
   keyMap: PropTypes.object,
   defaultOrderBy: PropTypes.string,
-  defaultOrder: PropTypes.string
+  defaultOrder: PropTypes.string,
+  cellRenderer: PropTypes.func,
+  stickyHeader: PropTypes.bool,
+  maxHeight: PropTypes.number
 };
 EISTable.defaultProps = {
   linksMap: new Map(),
   maxMobileSize: 540,
-  keyMap: {}
+  keyMap: {},
+  stickyHeader: false,
+  maxHeight: 500
 };
 export default React.memo(EISTable);
 var GENERATE_DATE_PARSER = function GENERATE_DATE_PARSER(parseString) {
